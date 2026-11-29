@@ -3,6 +3,7 @@
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 
@@ -14,21 +15,23 @@ ASSEMBLER = ROOT / "src" / "assembler.py"
 class AssemblerTest(unittest.TestCase):
     """Проверки через обычный интерфейс командной строки."""
 
-    def test_specification_fields(self):
-        """Все четыре образца должны совпадать с полями в сборнике."""
-        result = subprocess.run(
-            [
-                sys.executable,
-                str(ASSEMBLER),
-                str(SPEC_CSV),
-                "out.bin",
-                "--test",
-            ],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+    def test_specification_bytes(self):
+        """Проверить эталонные байты в файле и в терминале."""
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "spec.bin"
+            args = [sys.executable, ASSEMBLER, SPEC_CSV, output, "--test"]
+            result = subprocess.run(
+                args, check=True, capture_output=True, encoding="utf-8"
+            )
+            expected = bytes.fromhex("A8 0B BE 04 B2 0F CD 01")
+            self.assertEqual(output.read_bytes(), expected)
         self.assertEqual(
             result.stdout.splitlines(),
-            ["A=0, B=373", "A=6, B=151", "A=2, B=502", "A=5, B=57"],
+            [
+                "0xA8, 0x0B",
+                "0xBE, 0x04",
+                "0xB2, 0x0F",
+                "0xCD, 0x01",
+                "Размер двоичного файла: 8 байт",
+            ],
         )

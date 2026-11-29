@@ -1,10 +1,11 @@
-"""Чтение программ УВМ из CSV."""
+"""Ассемблирование программы УВМ из CSV в машинный код."""
 
 import argparse
 import csv
 from pathlib import Path
 
 from instruction import MAX_OPERAND, MIN_OPERAND, Instruction, Opcode
+from machine_code import encode
 
 
 CSV_FIELDS = 2
@@ -46,16 +47,19 @@ def main():
     parser.add_argument("source", type=Path, help="исходный CSV-файл")
     parser.add_argument("output", type=Path, help="выходной двоичный файл")
     parser.add_argument(
-        "--test", action="store_true", help="показать поля A и B"
+        "--test", action="store_true", help="показать машинные байты"
     )
     args = parser.parse_args()
     try:
         program = parse_program(args.source)
+        chunks = [encode(instruction) for instruction in program]
+        size = args.output.write_bytes(b"".join(chunks))
     except (ValueError, OSError) as error:
         parser.exit(1, f"Ошибка: {error}\n")
     if args.test:
-        for instruction in program:
-            print(f"A={instruction.opcode.value}, B={instruction.operand}")
+        for chunk in chunks:
+            print(", ".join(f"0x{byte:02X}" for byte in chunk))
+    print(f"Размер двоичного файла: {size} байт")
 
 
 if __name__ == "__main__":
