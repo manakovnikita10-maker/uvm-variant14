@@ -19,7 +19,8 @@ class AssemblerTest(unittest.TestCase):
         """Проверить эталонные байты в файле и в терминале."""
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "spec.bin"
-            args = [sys.executable, ASSEMBLER, SPEC_CSV, output, "--test"]
+            args = [sys.executable, "-X", "utf8", ASSEMBLER, SPEC_CSV, output]
+            args.append("--test")
             result = subprocess.run(
                 args, check=True, capture_output=True, encoding="utf-8"
             )
