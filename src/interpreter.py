@@ -2,10 +2,11 @@
 
 import argparse
 from pathlib import Path
+from xml.etree.ElementTree import ParseError
 
 from instruction import MAX_OPERAND, Opcode
 from machine_code import decode, read_words
-from memory_xml import validate_range, write_dump
+from memory_xml import read_initial_values, validate_range, write_dump
 
 
 MEMORY_SIZE = MAX_OPERAND + 1
@@ -34,8 +35,10 @@ class Machine:
             self.accumulator = self.memory[operand]
         elif opcode == Opcode.WRITE:
             self.memory[operand] = self.accumulator
-        else:
-            raise ValueError(f"команда {opcode.name} пока не поддерживается")
+        elif opcode == Opcode.ABS:
+            source = self.accumulator
+            validate_range(source, source)
+            self.memory[operand] = abs(self.memory[source])
 
     def run(self):
         """Последовательно читать слова из памяти и выполнять команды."""
@@ -56,13 +59,18 @@ def main():
     parser.add_argument("dump", type=Path, help="выходной дамп XML")
     parser.add_argument("start", type=int, help="первый адрес дампа")
     parser.add_argument("end", type=int, help="последний адрес дампа")
+    parser.add_argument("--init", type=Path, help="начальные данные XML")
     args = parser.parse_args()
     try:
         validate_range(args.start, args.end)
         machine = Machine(read_words(args.program.read_bytes()))
+        if args.init is not None:
+            values = read_initial_values(args.init, machine.program_size)
+            for address, value in values.items():
+                machine.memory[address] = value
         machine.run()
         write_dump(args.dump, machine.memory, args.start, args.end)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, ParseError) as error:
         parser.exit(1, f"Ошибка: {error}\n")
 
 

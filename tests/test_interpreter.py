@@ -70,3 +70,11 @@ class InterpreterTest(unittest.TestCase):
                 check=True,
             )
             self.assertEqual(xml.parse(dump).getroot().findtext("cell"), "7")
+
+    def test_abs_uses_indirect_address(self):
+        """ABS берёт данные из памяти по адресу в аккумуляторе."""
+        options = ("--init", EXAMPLES / "abs-input.xml")
+        source = run_example("abs", 100, 102, options)
+        result = run_example("abs", 200, 202, options)
+        self.assertEqual(source, {100: -25, 101: 0, 102: 19})
+        self.assertEqual(result, {200: 25, 201: 0, 202: 19})
