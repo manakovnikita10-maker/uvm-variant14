@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<memory>
+  <cell address="300">-512</cell>
+  <cell address="301">-1</cell>
+  <cell address="302">-128</cell>
+  <cell address="303">-7</cell>
+  <cell address="304">-255</cell>
+  <cell address="305">-1024</cell>
+</memory>

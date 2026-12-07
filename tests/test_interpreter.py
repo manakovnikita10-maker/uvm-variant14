@@ -78,3 +78,20 @@ class InterpreterTest(unittest.TestCase):
         result = run_example("abs", 200, 202, options)
         self.assertEqual(source, {100: -25, 101: 0, 102: 19})
         self.assertEqual(result, {200: 25, 201: 0, 202: 19})
+
+    def test_abs_vectors(self):
+        """Сверить шесть результатов и исходные данные для трёх примеров."""
+        cases = [
+            ("vector-1", 100, 200, [-9, 0, 7, -15, 2, -1]),
+            ("vector-2", 300, 400, [-512, -1, -128, -7, -255, -1024]),
+            ("vector-3", 900, 1018, [183, 0, 1024, 65, 0, 4096]),
+        ]
+        for name, start, destination, values in cases:
+            with self.subTest(program=name):
+                options = ("--init", EXAMPLES / f"{name}-input.xml")
+                end = destination + len(values) - 1
+                result = run_example(name, start, end, options)
+                source = [result[start + i] for i in range(len(values))]
+                target = [result[destination + i] for i in range(len(values))]
+                self.assertEqual(source, values)
+                self.assertEqual(target, list(map(abs, values)))

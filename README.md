@@ -2,6 +2,38 @@
 
 Практическая работа № 3 по конфигурационному управлению. Вариант 14.
 
+РТУ МИРЭА, ИКБО-15-25. Манаков Никита Иванович.
+
+[Репозиторий проекта](https://github.com/manakovnikita10-maker/uvm-variant14)
+
+Ассемблер переводит CSV в машинный код. Интерпретатор выполняет код и
+сохраняет выбранный диапазон общей памяти в XML.
+
+## Сборка и запуск
+
+Нужен Python 3.9 или новее. Используется стандартная библиотека.
+Ассемблирование создаёт двоичную программу УВМ. Сам проект запускается
+напрямую через Python.
+
+```sh
+mkdir -p out
+./run.sh assemble examples/spec.csv out/spec.bin --test
+./run.sh test -v
+```
+
+В Windows из корня проекта можно запустить те же команды через Python.
+
+```powershell
+New-Item -ItemType Directory -Force out
+py -3 src/assembler.py examples/copy.csv out/copy.bin
+py -3 src/interpreter.py out/copy.bin out/copy.xml 200 202
+py -3 -m unittest discover -s tests -v
+```
+
+Скрипт `run.sh` принимает `assemble`, `interpret` и `test`.
+Переменная среды `PYTHON` задаёт исполняемый файл Python (по умолчанию
+`python3`). Ключ `-v` у тестов выводит имена проверок.
+
 ## Этап 1. Промежуточное представление
 
 Ассемблер читает текст UTF-8 в формате CSV без заголовка.
@@ -19,12 +51,7 @@
 Промежуточное представление — список команд с двумя полями. Пример
 `examples/spec.csv` содержит все четыре строки из спецификации.
 
-```sh
-./run.sh assemble examples/spec.csv spec.bin --test
-./run.sh test
-```
-
-Этап 1 принимает путь к выходному файлу. В режиме `--test` он выводит поля
+Первая версия ассемблера в истории Git в режиме `--test` выводит поля
 `A=0, B=373`, `A=6, B=151`, `A=2, B=502` и `A=5, B=57`.
 
 ## Этап 2. Машинный код
@@ -87,3 +114,40 @@ mkdir -p out
 
 Дамп по адресам 200–202 содержит `[25, 0, 19]` для исходных
 `[-25, 0, 19]`.
+
+## Этап 5. Модуль элементов вектора
+
+Каждая из трёх программ обрабатывает 6 элементов. Для каждого элемента
+`LOAD` задаёт адрес источника, затем `ABS` сохраняет результат по адресу
+в новом векторе. Исходные элементы сохраняются в памяти.
+
+```sh
+./run.sh assemble examples/vector-1.csv out/vector-1.bin
+./run.sh assemble examples/vector-2.csv out/vector-2.bin
+./run.sh assemble examples/vector-3.csv out/vector-3.bin
+./run.sh interpret out/vector-1.bin out/vector-1.xml 200 205 \
+  --init examples/vector-1-input.xml
+./run.sh interpret out/vector-2.bin out/vector-2.xml 400 405 \
+  --init examples/vector-2-input.xml
+./run.sh interpret out/vector-3.bin out/vector-3.xml 1018 1023 \
+  --init examples/vector-3-input.xml
+```
+
+| Пример | Адреса результата | Вход | Результат в XML |
+| --- | --- | --- | --- |
+| `vector-1` | 200–205 | `[-9, 0, 7, -15, 2, -1]` | `[9, 0, 7, 15, 2, 1]` |
+| `vector-2` | 400–405 | `[-512, -1, -128, -7, -255, -1024]` | `[512, 1, 128, 7, 255, 1024]` |
+| `vector-3` | 1018–1023 | `[183, 0, 1024, 65, 0, 4096]` | `[183, 0, 1024, 65, 0, 4096]` |
+
+Например, для первой программы интерпретатор сохраняет такой дамп.
+
+```xml
+<memory start="200" end="205">
+  <cell address="200">9</cell>
+  <cell address="201">0</cell>
+  <cell address="202">7</cell>
+  <cell address="203">15</cell>
+  <cell address="204">2</cell>
+  <cell address="205">1</cell>
+</memory>
+```
